@@ -43,6 +43,8 @@ void Test::run() {
     testPoint();
     testOldAPI();
     testBatch();
+    testBatchCreateData();
+    testBatchOutOfMemory();
     testLineProtocol();
     testEscaping();
     testUrlEncode();
@@ -438,6 +440,47 @@ void Test::testBatch() {
     TEST_ASSERT(s->available() == 0);
 
     delete [] buff;
+    TEST_END();
+}
+
+void Test::testBatchCreateData() {
+    TEST_INIT("testBatchCreateData");
+    const int size = 100;
+    const char *line = "air,location=Zdiby,sensor=STH31 temp=22.1,hum=44";
+    size_t len = strlen(line);
+    InfluxDBClient::Batch batch(size);
+    for(int i=0;i<size;i++) {
+        bool added = false;
+        TEST_ASSERT(batch.append(line, &added) == (i == size-1));
+        TEST_ASSERT(added);
+    }
+    char *data = batch.createData();
+    TEST_ASSERT(data);
+    bool ok = strlen(data) == size*(len+1);
+    for(int i=0;ok && i<size;i++) {
+        ok = !strncmp(data+i*(len+1), line, len) && data[i*(len+1)+len] == '\n';
+    }
+    free(data);
+    TEST_ASSERT(ok);
+    TEST_END();
+}
+
+void Test::testBatchOutOfMemory() {
+    TEST_INIT("testBatchOutOfMemory");
+#if defined(ESP8266)
+    // Batch of this size cannot fit in the memory
+    InfluxDBClient client(INFLUXDB_CLIENT_TESTING_BAD_URL, Test::orgName, Test::bucketName, Test::token);
+    client.setWriteOptions(WriteOptions().batchSize(65535));
+    TEST_ASSERT(!client.writeRecord("test1 temperature=17"));
+    TEST_ASSERTM(client.getLastErrorMessage() == "Not enough memory for storing record", client.getLastErrorMessage());
+    TEST_ASSERT(client.isBufferEmpty());
+    // Must not hang
+    TEST_ASSERT(client.flushBuffer());
+    // Client is usable again with reasonable size
+    client.setWriteOptions(WriteOptions().batchSize(5));
+    TEST_ASSERT(client.writeRecord("test1 temperature=17"));
+    TEST_ASSERT(!client.isBufferEmpty());
+#endif
     TEST_END();
 }
 

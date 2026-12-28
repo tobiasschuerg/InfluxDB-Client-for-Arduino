@@ -184,7 +184,10 @@ class InfluxDBClient {
         uint8_t retryCount = 0;
         Batch(uint16_t size);
         ~Batch();
-        bool append(const char *line);
+        // Appends copy of the line. Returns true if batch is full.
+        // added - optional, set to false if there was not enough memory for the line
+        bool append(const char *line, bool *added = nullptr);
+        // Returns all lines joined, or nullptr if batch is empty or there is not enough memory. Release using free().
         char *createData();
         void clear();
         bool isFull() const {
