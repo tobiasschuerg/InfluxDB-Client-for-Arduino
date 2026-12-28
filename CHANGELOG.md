@@ -6,6 +6,7 @@
 ### Fixes
 - [242](https://github.com/tobiasschuerg/InfluxDB-Client-for-Arduino/pull/242) - Fixed parsing of fractional seconds with fewer than 6 digits in query results
 - [244](https://github.com/tobiasschuerg/InfluxDB-Client-for-Arduino/pull/244) - Fixed include guard in `InfluxDb.h`
+- [215](https://github.com/tobiasschuerg/InfluxDB-Client-for-Arduino/issues/215) - Added missing `<time.h>` include in `FluxTypes.h`, which could cause the _field 'value' has incomplete type 'tm'_ compilation error
 
 ### Notes
 - With ESP32 Arduino Core 4.0, passing a bare braced list as a date-time to `QueryParams::add()` no longer compiles because the call is ambiguous. Name the type explicitly, e.g. `params.add("dateTime", tm{15,34,9,22,4,120,0,0,0})`.

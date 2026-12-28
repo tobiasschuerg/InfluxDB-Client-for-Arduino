@@ -28,6 +28,7 @@
 #define _FLUX_TYPES_H_
 
 #include <Arduino.h>
+#include <time.h> // struct tm
 #include <memory>
 
 /** Supported flux types:
