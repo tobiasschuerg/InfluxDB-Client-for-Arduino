@@ -36,7 +36,7 @@
 void timeSync(const char *tzInfo, const char* ntpServer1, const char* ntpServer2 = nullptr, const char* ntpServer3 = nullptr);
 
 // Create timestamp in offset from epoch. secFracDigits specify resulution. 0 - seconds, 3 - milliseconds, etc. Maximum and default is 9 - nanoseconds.
-unsigned long long getTimeStamp(struct timeval *tv, int secFracDigits = 3);
+unsigned long long getTimeStamp(const struct timeval *tv, int secFracDigits = 3);
 
 // Converts unsigned long long timestamp to String
 char *timeStampToString(unsigned long long timestamp, int extraCharsSpace = 0);

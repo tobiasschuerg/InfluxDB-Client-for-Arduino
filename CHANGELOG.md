@@ -4,6 +4,7 @@
 - [241](https://github.com/tobiasschuerg/InfluxDB-Client-for-Arduino/pull/241) - Added option to configure BearSSL buffer sizes on ESP8266, useful for devices with small free heap. Set using `HTTPOptions::sslBufferSize(rxSize, txSize)`.
 
 ### Fixes
+- [212](https://github.com/tobiasschuerg/InfluxDB-Client-for-Arduino/issues/212) - `getTimeStamp()` now accepts a pointer to a `const struct timeval`
 - [242](https://github.com/tobiasschuerg/InfluxDB-Client-for-Arduino/pull/242) - Fixed parsing of fractional seconds with fewer than 6 digits in query results
 - [244](https://github.com/tobiasschuerg/InfluxDB-Client-for-Arduino/pull/244) - Fixed include guard in `InfluxDb.h`
 

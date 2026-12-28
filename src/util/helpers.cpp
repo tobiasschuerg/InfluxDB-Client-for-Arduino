@@ -47,7 +47,7 @@ void timeSync(const char *tzInfo, const char* ntpServer1, const char* ntpServer2
   Serial.println(ctime(&tnow));
 }
 
-unsigned long long getTimeStamp(struct timeval *tv, int secFracDigits) {
+unsigned long long getTimeStamp(const struct timeval *tv, int secFracDigits) {
     unsigned long long tsVal = 0;
     switch(secFracDigits) {
         case 0:
