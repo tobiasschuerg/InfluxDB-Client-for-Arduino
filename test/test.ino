@@ -74,7 +74,10 @@ void loop() {
 
 void initInet() {
     WiFi.mode(WIFI_STA);
+#if defined(ESP8266)
+    // Removed from the ESP32 Arduino core in 4.0
     WiFi.setAutoConnect(true);
+#endif
 
     int i = 0,j = 0;
     bool wifiOk = false;

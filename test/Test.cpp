@@ -1678,7 +1678,7 @@ void Test::testQueryParams() {
     params2.add("bool", true);
     params2.add("cstring", "text");
     params2.add(F("fstring"), F("text"));
-    params2.add("dateTime", {15,34,9,22,4,120,0,0,0});
+    params2.add("dateTime", tm{15,34,9,22,4,120,0,0,0});
     String s = "string";
     params2.add("string", s);
     TEST_ASSERT(params2.size() == 15);
