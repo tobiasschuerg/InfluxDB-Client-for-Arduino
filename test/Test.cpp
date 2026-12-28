@@ -758,6 +758,19 @@ void Test::testHTTPReadTimeout() {
     TEST_ASSERT(!q.next());
     TEST_ASSERTM(q.getError() == "", q.getError());
     q.close();
+
+    // timeout set before the first request must be also applied
+    InfluxDBClient client2(Test::apiUrl, Test::orgName, Test::bucketName, Test::token);
+    client2.setHTTPOptions(HTTPOptions().httpReadTimeout(2000));
+    TEST_ASSERT(client2._service == nullptr);
+    // set server delay on query for 4s, which is less than the default timeout
+    rec = "a,direction=timeout,timeout=4 a=1";
+    TEST_ASSERTM(client2.writeRecord(rec), client2.getLastErrorMessage());
+    q = client2.query(query);
+    // should timeout
+    TEST_ASSERT(!q.next());
+    TEST_ASSERTM(q.getError() == "read Timeout", q.getError());
+    q.close();
     TEST_END();
     deleteAll(Test::apiUrl);
 }
