@@ -122,6 +122,7 @@ String Bucket::toString() const {
   char *buff = new char[len];
   sprintf_P(buff, toStringTmplt, getID(), getName(), getExpire());
   String ret = buff;
+  delete [] buff;
   return ret;
 }
 
