@@ -25,7 +25,7 @@
  * SOFTWARE.
 */
 #ifndef _INFLUXDB_H_
-#define _INFLUXDB_H
+#define _INFLUXDB_H_
 
 #include "InfluxData.h"
 
