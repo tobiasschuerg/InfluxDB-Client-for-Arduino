@@ -43,6 +43,8 @@ private: // tests
     static void testPoint();
     static void testOldAPI();
     static void testBatch();
+    static void testBatchCreateData();
+    static void testBatchOutOfMemory();
     static void testLineProtocol();
     static void testUseServerTimestamp();
     static void testFluxTypes();

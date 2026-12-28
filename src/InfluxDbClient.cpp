@@ -31,6 +31,7 @@
 #include "util/debug.h"
 
 static const char TooEarlyMessage[] PROGMEM = "Cannot send request yet because of applied retry strategy. Remaining ";
+static const char OutOfMemoryMessage[] PROGMEM = "Not enough memory for storing record";
 
 static String escapeJSONString(const String &value);
 static String precisionToString(WritePrecision precision, uint8_t version = 2) {
@@ -327,8 +328,11 @@ bool InfluxDBClient::writePoint(Point & point) {
 
 
 
-InfluxDBClient::Batch::Batch(uint16_t size):_size(size) {  
-    buffer = new char*[size]; 
+InfluxDBClient::Batch::Batch(uint16_t size):_size(size) {
+    buffer = (char **)malloc(size * sizeof(char *));
+    if(!buffer) {
+        _size = 0;
+    }
     for(int i=0;i< _size; i++) {
         buffer[i] = nullptr; 
     }
@@ -337,7 +341,7 @@ InfluxDBClient::Batch::Batch(uint16_t size):_size(size) {
 
 InfluxDBClient::Batch::~Batch() { 
     clear();
-    delete [] buffer; 
+    free(buffer);
     buffer = nullptr;
 }
 
@@ -348,14 +352,27 @@ void InfluxDBClient::Batch::clear() {
     }
 }
 
-bool InfluxDBClient::Batch::append(const char *line) {
+bool InfluxDBClient::Batch::append(const char *line, bool *added) {
+    if(added) {
+        *added = false;
+    }
+    if(!buffer) {
+        return false;
+    }
     if(pointer == _size) {
         //overwriting, clean buffer
         clear();
         pointer = 0;
     } 
-    buffer[pointer] = strdup(line);
+    char *copy = strdup(line);
+    if(!copy) {
+        return false;
+    }
+    buffer[pointer] = copy;
     ++pointer;
+    if(added) {
+        *added = true;
+    }
     return isFull();
 }
 
@@ -368,14 +385,17 @@ char * InfluxDBClient::Batch::createData() {
     }
     //create buffer for all lines including new line char and terminating char
     if(length) {
-        buff = new char[length + pointer + 1];
+        buff = (char *)malloc(length + pointer + 1);
         if(buff) {
-            buff[0] = 0;
+            char *end = buff;
             for(int c=0; c < pointer; c++) {
-                strcat(buff+strlen(buff), buffer[c]);
-                strcat(buff+strlen(buff), "\n");
+                size_t len = strlen(buffer[c]);
+                memcpy(end, buffer[c], len);
+                end += len;
+                *end++ = '\n';
                 yield();
             }
+            *end = 0;
         }
     }
     return buff;
@@ -396,7 +416,8 @@ bool InfluxDBClient::writeRecord(const char *record) {
             _batchPointer = 0;
         }
     }
-    if(_writeBuffer[_bufferPointer]->append(record)) { //we reached batch size
+    bool added;
+    if(_writeBuffer[_bufferPointer]->append(record, &added)) { //we reached batch size
         _bufferPointer++;
         if(_bufferPointer == _writeBufferSize) { // writeBuffer is full
             _bufferPointer = 0;
@@ -406,7 +427,18 @@ bool InfluxDBClient::writeRecord(const char *record) {
         if(_bufferCeiling < _writeBufferSize) {
             _bufferCeiling++;
         }
-    } 
+    } else if(!added) {
+        INFLUXDB_CLIENT_DEBUG("[E] Not enough memory for storing record\n");
+        if(_writeBuffer[_bufferPointer]->pointer == 0) {
+            // Flushing expects there is no empty batch in the buffer
+            delete _writeBuffer[_bufferPointer];
+            _writeBuffer[_bufferPointer] = nullptr;
+        }
+        // Writing waiting batches can release memory for next records
+        checkBuffer();
+        _connInfo.lastError = FPSTR(OutOfMemoryMessage);
+        return false;
+    }
     INFLUXDB_CLIENT_DEBUG("[D] writeRecord: bufferPointer: %d, batchPointer: %d, _bufferCeiling: %d\n", _bufferPointer, _batchPointer, _bufferCeiling);    
     return checkBuffer();
 }
@@ -450,7 +482,6 @@ bool InfluxDBClient::flushBufferInternal(bool flashOnlyFull) {
         _connInfo.lastError += "s";
         return false;
     }
-    char *data;
     bool success = true;
     // send all batches, It could happen there was long network outage and buffer is full
     while(_writeBuffer[_batchPointer] && (!flashOnlyFull ||  _writeBuffer[_batchPointer]->isFull())) {
@@ -464,12 +495,13 @@ bool InfluxDBClient::flushBufferInternal(bool flashOnlyFull) {
         INFLUXDB_CLIENT_DEBUG("[D] Writing batch, batchpointer: %d, size %d\n", _batchPointer, _writeBuffer[_batchPointer]->pointer);
         if(!_writeBuffer[_batchPointer]->isEmpty()) {
             int statusCode = 0;
-            if(_streamWrite) {
-                statusCode = postData(_writeBuffer[_batchPointer]);
-            } else {
-                data = _writeBuffer[_batchPointer]->createData();
+            char *data = _streamWrite ? nullptr : _writeBuffer[_batchPointer]->createData();
+            if(data) {
                 statusCode = postData(data);
-                delete [] data;
+                free(data);
+            } else {
+                // Stream write is enabled or there is not enough memory for the data buffer
+                statusCode = postData(_writeBuffer[_batchPointer]);
             }
             // retry on unsuccessfull connection or retryable status codes
             bool retry = (statusCode < 0 || statusCode >= 429) && _writeOptions._maxRetryAttempts > 0;
