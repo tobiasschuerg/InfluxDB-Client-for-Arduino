@@ -56,10 +56,8 @@ HTTPService::HTTPService(ConnectionInfo *pConnInfo):_pConnInfo(pConnInfo) {
   } else {
     _wifiClient = new WiFiClient;
   }
-  if(!_httpClient) {
-    _httpClient = new HTTPClient;
-  }
-  _httpClient->setReuse(_pConnInfo->httpOptions._connectionReuse);
+  // Apply options which could have been set before this service was created
+  setHTTPOptions();
 
   _httpClient->setUserAgent(FPSTR(UserAgent));
 };
