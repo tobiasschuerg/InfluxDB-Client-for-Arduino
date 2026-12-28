@@ -1,4 +1,15 @@
 # Changelog
+## 3.14.0 [unreleased]
+### Features
+- [241](https://github.com/tobiasschuerg/InfluxDB-Client-for-Arduino/pull/241) - Added option to configure BearSSL buffer sizes on ESP8266, useful for devices with small free heap. Set using `HTTPOptions::sslBufferSize(rxSize, txSize)`.
+
+### Fixes
+- [242](https://github.com/tobiasschuerg/InfluxDB-Client-for-Arduino/pull/242) - Fixed parsing of fractional seconds with fewer than 6 digits in query results
+- [244](https://github.com/tobiasschuerg/InfluxDB-Client-for-Arduino/pull/244) - Fixed include guard in `InfluxDb.h`
+
+### Notes
+- With ESP32 Arduino Core 4.0, passing a bare braced list as a date-time to `QueryParams::add()` no longer compiles because the call is ambiguous. Name the type explicitly, e.g. `params.add("dateTime", tm{15,34,9,22,4,120,0,0,0})`.
+
 ## 3.13.2 [2024-06-04]
 ### Fixes
 - [236](https://github.com/tobiasschuerg/InfluxDB-Client-for-Arduino/pull/236) - Fix compilation problem on ESP32 Core 3.0.0
