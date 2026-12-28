@@ -27,6 +27,6 @@
 #ifndef _VERSION_H_
 #define _VERSION_H_
 
-#define INFLUXDB_CLIENT_VERSION "3.13.2"
+#define INFLUXDB_CLIENT_VERSION "3.14.0"
 
 #endif //_VERSION_H_

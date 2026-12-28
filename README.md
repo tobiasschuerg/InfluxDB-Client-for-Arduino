@@ -340,6 +340,7 @@ Writing points can be controlled via `WriteOptions`, which is set in the `setWri
 |-----------|---------------|---------|
 | connectionReuse | `false` | Whether HTTP connection should be kept open after initial communication. Usable for frequent writes/queries. |
 | httpReadTimeout | `5000` | Timeout (ms) for reading server response |
+| sslBufferSize | `0, 0` | ESP8266 only. Sizes (bytes) of the TLS receive and transmit buffers, e.g. `sslBufferSize(512, 512)` for write-only use. Helps on devices with small free heap. `0` keeps the automatic negotiation. |
 
 ## Secure Connection
 Connecting to a secured server requires configuring the client to trust the server. This is achieved by providing the client with a server certificate, certificate authority certificate or certificate SHA1 fingerprint.
